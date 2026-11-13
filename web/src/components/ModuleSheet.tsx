@@ -11,7 +11,7 @@ import {
   useUpdateBattery,
 } from '../hooks/queries'
 import { dateTime, timeAgo } from '../lib/format'
-import { hasBattery, isOn, lightPercent, moduleName, moduleStatus, rooms, typeInfo } from '../lib/modules'
+import { hasBattery, isActivator, isOn, lightPercent, moduleName, moduleStatus, rooms, typeInfo } from '../lib/modules'
 import { modulesOf, scheduleTitle } from '../lib/schedules'
 import { SignalBars } from './SignalBars'
 import { Group, Row, RowIcon, TextInput } from './ui/Group'
@@ -154,7 +154,7 @@ function Hero({ module }: { module: Module }) {
   const usable = module.connected && module.enabled
   const pending = activate.isPending
 
-  if (module.type === 'STATIC_RELAY_ACTIVATOR') {
+  if (isActivator(module)) {
     const on = isOn(module)
     return (
       <div className="mb-6 flex flex-col items-center gap-3 pt-2">
@@ -175,29 +175,6 @@ function Hero({ module }: { module: Module }) {
     )
   }
 
-  if (module.type === 'PULSE_RELAY_ACTIVATOR') {
-    return (
-      <div className="mb-6 flex flex-col items-center gap-3 pt-2">
-        <button
-          type="button"
-          disabled={!usable || pending}
-          onClick={() => activate.mutate({ module, state: 'ON' })}
-          className="grid size-32 place-items-center rounded-full bg-white shadow-lg transition active:scale-95 disabled:opacity-60 dark:bg-cell-dark"
-        >
-          {pending ? (
-            <LoaderCircle className="size-10 animate-spin text-ios-yellow" />
-          ) : (
-            <Icon className="size-12 text-ios-yellow" fill="currentColor" fillOpacity={0.25} />
-          )}
-        </button>
-        <p className="max-w-xs text-center text-sm text-neutral-500 dark:text-neutral-400">
-          {!module.connected
-            ? 'Pas de réponse'
-            : 'Chaque appui bascule le télérupteur. Son état réel (allumé ou éteint) ne peut pas être lu.'}
-        </p>
-      </div>
-    )
-  }
 
   const value =
     module.type === 'LIGHT_SENSOR'

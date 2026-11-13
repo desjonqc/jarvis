@@ -34,13 +34,13 @@ export function isActivator(module: Module) {
   return typeInfo(module).kind === 'activator'
 }
 
-/** Its state can be read (the pulse relay only toggles a remote switch : its state is unknown). */
+/** Its state can be read (the pulse relay module reads the output of the remote switch it toggles). */
 export function hasKnownState(module: Module) {
-  return module.type === 'STATIC_RELAY_ACTIVATOR' || module.type === 'SWITCH_SENSOR'
+  return isActivator(module) || module.type === 'SWITCH_SENSOR'
 }
 
 export function isOn(module: Module): boolean {
-  if (module.type === 'STATIC_RELAY_ACTIVATOR') return module.stateValue === 'ON'
+  if (isActivator(module)) return module.stateValue === 'ON'
   if (module.type === 'SWITCH_SENSOR') return module.sensorValue === true
   return false
 }
@@ -63,9 +63,8 @@ export function moduleStatus(module: Module): string {
   if (!module.enabled) return 'Désactivé'
   switch (module.type) {
     case 'STATIC_RELAY_ACTIVATOR':
-      return module.stateValue === 'ON' ? 'Allumé' : 'Éteint'
     case 'PULSE_RELAY_ACTIVATOR':
-      return 'Basculer'
+      return module.stateValue === 'ON' ? 'Allumé' : 'Éteint'
     case 'SWITCH_SENSOR':
       return module.sensorValue ? 'Activé' : 'Désactivé'
     case 'LIGHT_SENSOR':

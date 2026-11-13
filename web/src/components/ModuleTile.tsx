@@ -1,5 +1,5 @@
 import { BatteryLow, LoaderCircle, TriangleAlert } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import type { Module } from '../api/types'
 import { useActivate } from '../hooks/queries'
 import { isActivator, isBatteryLow, isOn, moduleName, moduleStatus, typeInfo } from '../lib/modules'
@@ -14,7 +14,6 @@ export function ModuleTile({ module, onOpen }: { module: Module; onOpen: () => v
   const activate = useActivate()
   const info = typeInfo(module)
   const Icon = info.icon
-  const [flash, setFlash] = useState(false)
   const pressTimer = useRef<number | undefined>(undefined)
   const longPressed = useRef(false)
 
@@ -22,7 +21,7 @@ export function ModuleTile({ module, onOpen }: { module: Module; onOpen: () => v
 
   const pending = activate.isPending && activate.variables?.module.id === module.id
   const usable = module.connected && module.enabled
-  const on = isOn(module) || flash
+  const on = isOn(module)
   const lit = on && usable
 
   const runAction = () => {
@@ -30,19 +29,7 @@ export function ModuleTile({ module, onOpen }: { module: Module; onOpen: () => v
       onOpen()
       return
     }
-    if (module.type === 'PULSE_RELAY_ACTIVATOR') {
-      activate.mutate(
-        { module, state: 'ON' },
-        {
-          onSuccess: () => {
-            setFlash(true)
-            window.setTimeout(() => setFlash(false), 1200)
-          },
-        },
-      )
-    } else {
-      activate.mutate({ module, state: module.stateValue === 'ON' ? 'OFF' : 'ON' })
-    }
+    activate.mutate({ module, state: module.stateValue === 'ON' ? 'OFF' : 'ON' })
   }
 
   const guard = (action: () => void) => () => {
@@ -53,7 +40,7 @@ export function ModuleTile({ module, onOpen }: { module: Module; onOpen: () => v
     action()
   }
 
-  const status = flash ? 'Basculé' : pending ? 'Envoi…' : moduleStatus(module)
+  const status = pending ? 'Envoi…' : moduleStatus(module)
 
   return (
     <div

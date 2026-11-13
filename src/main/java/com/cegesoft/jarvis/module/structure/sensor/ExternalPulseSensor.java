@@ -6,6 +6,7 @@ import com.cegesoft.jarvis.module.schedule.ModuleScheduleElement;
 import com.cegesoft.jarvis.module.schedule.ModuleScheduleEvent;
 import com.cegesoft.jarvis.events.type.module.sensor.SensorPulseEvent;
 import com.cegesoft.jarvis.module.ModuleType;
+import com.cegesoft.jarvis.module.activator.ActivatorState;
 import com.cegesoft.jarvis.module.structure.ExternalModule;
 import com.cegesoft.jarvis.properties.SavedItem;
 import com.cegesoft.jarvis.radio.protocol.BatteryMeasurement;
@@ -20,8 +21,8 @@ import com.cegesoft.jarvis.radio.protocol.PayloadReader;
 public abstract class ExternalPulseSensor extends ExternalModule {
 
     /**
-     * Node commanded directly by the button when the hub doesn't answer. 0 = automatic : the activator of the
-     * first schedule triggered by this button.
+     * Node pulsed directly by the button when the hub doesn't answer. 0 = automatic : the activator toggled (ON_BACK)
+     * by the first schedule triggered by this button. A pulse is a toggle : it can't stand in for "turn on" or "turn off".
      */
     @SavedItem
     private int fallbackTarget;
@@ -49,7 +50,7 @@ public abstract class ExternalPulseSensor extends ExternalModule {
             if (!schedule.isEnabled() || !(schedule.getEvent() instanceof ModuleScheduleEvent.SwitchScheduleEvent event) || !getId().equals(event.getModuleId()))
                 continue;
             for (ModuleScheduleElement element : schedule.getElements()) {
-                if (element instanceof ModuleScheduleElement.ActivateScheduleElement activate) {
+                if (element instanceof ModuleScheduleElement.ActivateScheduleElement activate && activate.getState() == ActivatorState.ON_BACK) {
                     try {
                         return Integer.parseInt(activate.getModuleId());
                     } catch (NumberFormatException ignored) {

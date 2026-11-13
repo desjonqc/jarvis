@@ -102,7 +102,7 @@ class JarvisIntegrationTest {
 
         assertEquals(200, post("/schedules/edit", """
                 [{"event":{"type":"SENSOR","args":{"id":"3"}},
-                  "elements":[{"type":"ACTIVATOR","args":{"id":"2","value":"ON"}}]}]"""));
+                  "elements":[{"type":"ACTIVATOR","args":{"id":"2","value":"ON_BACK"}}]}]"""));
 
         SimulatedActivator relay = (SimulatedActivator) network().node(2);
         int before = relay.getPulses();
@@ -124,6 +124,38 @@ class JarvisIntegrationTest {
         long start = System.currentTimeMillis();
         assertEquals(new JSONObject(), get("/module/activate?id=2&stateValue=ON"));
         assertTrue(System.currentTimeMillis() - start < 1000);
+    }
+
+    @Test
+    void pulseRelayKnowsTheRealStateOfTheLight() throws Exception {
+        waitUntil(() -> Jarvis.getModuleManager().getModule("2") != null);
+        SimulatedActivator relay = (SimulatedActivator) network().node(2);
+        get("/module/activate?id=2&stateValue=OFF");
+        assertEquals("OFF", relayState());
+
+        int before = relay.getPulses();
+        get("/module/activate?id=2&stateValue=ON");
+        assertEquals("ON", relayState());
+        get("/module/activate?id=2&stateValue=ON");
+        assertEquals(before + 1, relay.getPulses(), "already on : no pulse");
+
+        get("/module/activate?id=2&stateValue=ON_BACK");
+        assertEquals("OFF", relayState(), "ON_BACK toggles");
+        assertEquals(before + 2, relay.getPulses());
+
+        // switched on with a wall button : the module tells the hub
+        relay.pressWallButton();
+        waitUntil(() -> "ON".equals(relayState()));
+        assertEquals("ON", relayState());
+        assertEquals(before + 2, relay.getPulses());
+    }
+
+    private static String relayState() {
+        try {
+            return (String) ((JSONObject) get("/module/info?id=2")).get("stateValue");
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Test

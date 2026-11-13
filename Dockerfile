@@ -23,7 +23,10 @@ COPY --from=build /build/target/JARVIS.jar /app/jarvis.jar
 
 # Sized for a Raspberry Pi 3B (1 GB RAM, 4 cores) :
 # SerialGC = least memory and CPU overhead for a small heap ; compact headers save ~10% of heap.
-ENV JAVA_OPTS="-Xms32m -Xmx192m -XX:+UseSerialGC -XX:+UseCompactObjectHeaders -XX:ReservedCodeCacheSize=48m -Xss512k -XX:+ExitOnOutOfMemoryError" \
+# Docker hides /proc/device-tree : diozero can't identify the board (harmless, spidev and gpiochip are used directly)
+# and would log it with a stack trace at every start.
+ENV JAVA_OPTS="-Xms32m -Xmx192m -XX:+UseSerialGC -XX:+UseCompactObjectHeaders -XX:ReservedCodeCacheSize=48m -Xss512k -XX:+ExitOnOutOfMemoryError \
+    -Dtinylog.level@com.diozero.sbc.LocalSystemInfo=error" \
     JARVIS_DATA_DIR=/data \
     JARVIS_API_PORT=8000
 

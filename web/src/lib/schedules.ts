@@ -62,10 +62,9 @@ export function describeElement(element: ScheduleElement, modules: ModulesById):
     case 'ACTIVATOR': {
       const module = modules.get(element.args.id)
       const name = quoted(modules, element.args.id)
-      if (module?.type === 'PULSE_RELAY_ACTIVATOR') return `Basculer ${name}`
       if (element.args.value === 'ON') return `Allumer ${name}`
       if (element.args.value === 'OFF') return `Éteindre ${name}`
-      return `Inverser ${name}`
+      return module?.type === 'PULSE_RELAY_ACTIVATOR' ? `Basculer ${name}` : `Inverser ${name}`
     }
   }
 }

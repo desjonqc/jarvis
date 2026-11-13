@@ -9,7 +9,11 @@ import com.cegesoft.jarvis.radio.protocol.Opcode;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * A relay pulsed to toggle a remote switch (télérupteur) : its real state is unknown, every request is a toggle.
+ * A relay pulsed to toggle a remote switch (télérupteur). The module reads the switch output and reports the real
+ * state (STATE), including the changes made with the wall push buttons.
+ * <p>
+ * ON and OFF are sent as SET_STATE : the module pulses only if the light isn't already in that state. ON_BACK is a
+ * toggle : one pulse, whatever the state known by the hub.
  */
 public class PulseRelayActivator extends ExternalActivator {
     public PulseRelayActivator(String id, ModuleType type) {
@@ -28,7 +32,7 @@ public class PulseRelayActivator extends ExternalActivator {
 
     @Override
     public CompletableFuture<?> write(ActivatorState state) {
-        return this.pulse();
+        return state == ActivatorState.ON_BACK ? this.pulse() : super.write(state);
     }
 
     @Override

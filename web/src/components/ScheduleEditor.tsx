@@ -490,22 +490,23 @@ function ActionCard({
               modules={activators}
               onChange={(id) => onChange({ type: 'ACTIVATOR', args: { id, value: 'ON' } })}
             />
-            {target?.type === 'PULSE_RELAY_ACTIVATOR' ? (
-              <Row label="Action" value="Basculer" />
-            ) : (
-              <div className="px-4 py-2">
-                <Segmented<ActivatorState>
-                  label="Action"
-                  value={element.args.value}
-                  onChange={(value) => onChange({ type: 'ACTIVATOR', args: { ...element.args, value } })}
-                  options={[
-                    { value: 'ON', label: 'Allumer' },
-                    { value: 'OFF', label: 'Éteindre' },
-                    ...(element.args.value === 'ON_BACK' ? [{ value: 'ON_BACK' as const, label: 'Inverser' }] : []),
-                  ]}
-                />
-              </div>
-            )}
+            <div className="px-4 py-2">
+              <Segmented<ActivatorState>
+                label="Action"
+                value={element.args.value}
+                onChange={(value) => onChange({ type: 'ACTIVATOR', args: { ...element.args, value } })}
+                options={[
+                  { value: 'ON', label: 'Allumer' },
+                  { value: 'OFF', label: 'Éteindre' },
+                  // The pulse relay toggles its remote switch with one pulse
+                  ...(target?.type === 'PULSE_RELAY_ACTIVATOR'
+                    ? [{ value: 'ON_BACK' as const, label: 'Basculer' }]
+                    : element.args.value === 'ON_BACK'
+                      ? [{ value: 'ON_BACK' as const, label: 'Inverser' }]
+                      : []),
+                ]}
+              />
+            </div>
           </>
         ))}
 

@@ -49,11 +49,11 @@ export function useActivate() {
       jarvis.modules.activate(module.id, state),
     onMutate: ({ module, state }) => {
       const previous = module.stateValue
-      if (module.type === 'STATIC_RELAY_ACTIVATOR') patch(module.id, { stateValue: state })
+      if (state !== 'ON_BACK') patch(module.id, { stateValue: state })
       return { previous }
     },
     onError: (error, { module }, context) => {
-      if (module.type === 'STATIC_RELAY_ACTIVATOR') patch(module.id, { stateValue: context?.previous })
+      patch(module.id, { stateValue: context?.previous })
       toast.error(errorMessage(error))
     },
     onSettled: () => client.invalidateQueries({ queryKey: keys.modules }),

@@ -91,6 +91,10 @@ public abstract class ModuleScheduleElement {
             return moduleId;
         }
 
+        public ActivatorState getState() {
+            return state;
+        }
+
         @Override
         public void execute() {
             ExternalModule module = Jarvis.getModuleManager().getModule(this.moduleId);
