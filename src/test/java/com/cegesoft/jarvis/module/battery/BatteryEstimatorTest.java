@@ -98,6 +98,27 @@ class BatteryEstimatorTest {
     }
 
     @Test
+    void aBatteryReplacedTooSoonTeachesNothing() {
+        // a wrong reading says "used up" a few minutes after the installation, then the battery is replaced
+        press(T0, 2500, 2400, 13, true);
+        assertEquals(BatteryState.REPLACE, estimator.getState());
+        press(T0 + TimeUnit.MINUTES.toMillis(20), 6300, 6000, 13, true);
+        assertEquals(-1, estimator.getLearnedCapacityMah(), "20 minutes isn't the lifetime of a battery");
+        assertEquals(BatteryState.OK, estimator.getState());
+        assertEquals(100, estimator.getPercent(), 0.5);
+    }
+
+    @Test
+    void anAbsurdLearnedCapacityIsIgnored() throws Exception {
+        // saved by an older version : 0.0096 mAh learned from a false end of life
+        BatteryEstimator loaded = new BatteryEstimator();
+        loaded.load((JSONObject) new JSONParser().parse("{\"learnedCapacityMah\":0.0096,\"profile\":\"CR2032_X2_SERIES\"}"));
+        loaded.update(new BatteryMeasurement(6300, 6000, 20, BatteryMeasurement.FLAG_POWER_ON_RESET), 1, T0);
+        loaded.update(new BatteryMeasurement(6300, 6000, 20, 0), 2, T0 + DAY);
+        assertEquals(99, loaded.getPercent(), 1);
+    }
+
+    @Test
     void replacementWithoutPowerOnFlagIsDetectedByTheVoltageRise() {
         press(T0, 6300, 6000, 20, true);
         press(T0 + 60 * DAY, 5400, 5100);

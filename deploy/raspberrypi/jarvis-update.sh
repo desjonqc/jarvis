@@ -37,7 +37,7 @@ fi
 echo "Updating to ${REMOTE:0:8} ($(git_ log -1 --format=%s "$REMOTE"))"
 git_ reset --hard --quiet "$REMOTE"
 
-# The build is the long part (~10 min on a Pi 3) : the running stack keeps serving meanwhile
+# The build is the long part (a few minutes on a Pi 3) : the running stack keeps serving meanwhile
 if ! docker compose build; then
     echo "$REMOTE" > "$STATE_DIR/failed"
     echo "Build failed : the previous version keeps running"

@@ -31,6 +31,12 @@ public class BatteryEstimator implements IAutoSerializable {
     static final int MIN_DAYS_FOR_PREDICTION = 7;
     static final int HISTORY_DAYS = 365;
     static final double REPLACE_SOON_PERCENT = 20;
+    /**
+     * A learned capacity is kept only within these factors of the profile's : beyond, the previous battery wasn't
+     * really used up (wrong measurement, wiring, battery changed early, mixed old and new cells...).
+     */
+    static final double MIN_LEARNED_CAPACITY_FACTOR = 0.25;
+    static final double MAX_LEARNED_CAPACITY_FACTOR = 4;
     private static final long DAY_MS = TimeUnit.DAYS.toMillis(1);
     private static final double HOUR_MS = TimeUnit.HOURS.toMillis(1);
 
@@ -97,7 +103,9 @@ public class BatteryEstimator implements IAutoSerializable {
     private void onReplaced(long now) {
         if (installedAt > 0 && reachedEndOfLife) {
             // The previous battery was used up : its real capacity, in the units of our consumption model
-            learnedCapacityMah = consumedMah(now);
+            double capacity = consumedMah(now);
+            if (isPlausibleCapacity(capacity))
+                learnedCapacityMah = capacity;
         }
         installedAt = now;
         wakeUps = 0;
@@ -166,7 +174,13 @@ public class BatteryEstimator implements IAutoSerializable {
     }
 
     private double capacityMah() {
-        return learnedCapacityMah > 0 ? learnedCapacityMah : profile.usableCapacityMah();
+        // also checked here : a value learned by an older version, or for another profile, may be absurd
+        return isPlausibleCapacity(learnedCapacityMah) ? learnedCapacityMah : profile.usableCapacityMah();
+    }
+
+    private boolean isPlausibleCapacity(double capacityMah) {
+        return capacityMah >= profile.usableCapacityMah() * MIN_LEARNED_CAPACITY_FACTOR
+                && capacityMah <= profile.usableCapacityMah() * MAX_LEARNED_CAPACITY_FACTOR;
     }
 
     private double consumedMah(long now) {

@@ -5,10 +5,10 @@ FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /build
 COPY pom.xml .
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q dependency:go-offline
-COPY src ./src
-# Protocol test vectors, shared with the firmware tests
-COPY protocol ./protocol
-RUN --mount=type=cache,target=/root/.m2 mvn -B -q package
+# Tests are run on the development machine before pushing, not here : on a Pi 3B they would take most of the
+# build (several minutes at full CPU), and the timing sensitive ones could fail randomly and block a deployment.
+COPY src/main ./src/main
+RUN --mount=type=cache,target=/root/.m2 mvn -B -q package -Dmaven.test.skip=true
 
 # ---- Run ----
 FROM eclipse-temurin:25-jre
