@@ -1,10 +1,7 @@
 package com.cegesoft.jarvis.webapi.contexts.christmas;
 
 import com.cegesoft.jarvis.Jarvis;
-import com.cegesoft.jarvis.christmas.ChristmasManager;
 import com.cegesoft.jarvis.christmas.ChristmasShow;
-import com.cegesoft.jarvis.module.interfaces.IExternalActivator;
-import com.cegesoft.jarvis.module.interfaces.IExternalModule;
 import com.cegesoft.jarvis.webapi.APIContext;
 import com.sun.net.httpserver.HttpExchange;
 import org.json.simple.JSONArray;
@@ -13,7 +10,7 @@ import org.json.simple.JSONObject;
 import java.io.IOException;
 
 /**
- * The show in progress (null if there is none), and how many changes each lamp has left today.
+ * The show in progress (null if there is none).
  */
 public class ChristmasStatusRequest extends APIContext {
     public ChristmasStatusRequest() {
@@ -27,15 +24,8 @@ public class ChristmasStatusRequest extends APIContext {
 
     @SuppressWarnings("unchecked")
     static JSONObject describe() {
-        ChristmasManager manager = Jarvis.getChristmasManager();
-        JSONObject changesLeft = new JSONObject();
-        for (IExternalModule module : Jarvis.getModuleManager().getModules()) {
-            if (module instanceof IExternalActivator activator)
-                changesLeft.put(module.getId(), manager.getChangesLeft(activator));
-        }
         JSONObject json = new JSONObject();
-        json.put("changesLeft", changesLeft);
-        json.put("show", describe(manager.getShow()));
+        json.put("show", describe(Jarvis.getChristmasManager().getShow()));
         return json;
     }
 

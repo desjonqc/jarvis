@@ -43,7 +43,6 @@ public class Jarvis {
         this.alertManager.load();
         this.moduleManager.load();
         this.authManager.load();
-        this.christmasManager.load();
         // Services start last : they feed the event bus and the web API, which both rely on the managers above.
         this.serviceManager.loadServices();
         long autosave = config.getAutosaveIntervalMs();

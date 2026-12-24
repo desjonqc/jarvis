@@ -109,8 +109,6 @@ export interface ChristmasShow {
 
 export interface ChristmasStatus {
   show: ChristmasShow | null
-  /** per activator : how many times the animations may still switch it today */
-  changesLeft: Record<string, number>
 }
 
 // ---------------------------------------------------------------- auth / hub

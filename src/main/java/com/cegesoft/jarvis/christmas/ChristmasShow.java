@@ -17,10 +17,6 @@ public class ChristmasShow {
      * Lamps changing "together" are switched one after the other : the inrush currents of the LED drivers don't add up.
      */
     static final long STAGGER_MS = 400;
-    /**
-     * Changes kept for the first frame and for the return to the initial state.
-     */
-    static final int RESERVE = 2;
     private static final int MAX_FAILURES = 3;
 
     /**
@@ -59,6 +55,7 @@ public class ChristmasShow {
     private final List<boolean[]> frames;
     private final Tempo tempo;
     private final long startedAt;
+    private final long endsAt;
     private volatile boolean restoring;
 
     public ChristmasShow(Animation animation, List<? extends Lamp> lamps, long durationMs, RelayWear wear, Clock clock, Random random) {
@@ -67,10 +64,9 @@ public class ChristmasShow {
         this.wear = wear;
         this.clock = clock;
         this.startedAt = clock.now();
+        this.endsAt = startedAt + durationMs;
         this.frames = animation.frames(lamps.size(), random);
-        int[] budgets = lamps.stream()
-                .mapToInt(lamp -> Math.max(1, wear.remaining(lamp.id(), lamp.limits(), startedAt) - RESERVE)).toArray();
-        this.tempo = Tempo.of(frames, animation.isRhythm(), lamps.stream().map(Lamp::limits).toList(), budgets, durationMs);
+        this.tempo = Tempo.of(frames, animation.isRhythm(), lamps.stream().map(Lamp::limits).toList());
     }
 
     /**
@@ -79,25 +75,19 @@ public class ChristmasShow {
      * @throws InterruptedException if the hub is stopping : the lamps stay as they are
      */
     public void run() throws InterruptedException {
-        try {
-            this.play();
-            this.restoring = true;
-            this.restore();
-        } finally {
-            wear.save(clock.now());
-        }
+        this.play();
+        this.restoring = true;
+        this.restore();
     }
 
     private void play() throws InterruptedException {
-        for (int step = 0; clock.now() < getEndsAt(); step++) {
+        for (int step = 0; clock.now() < endsAt; step++) {
             boolean[] frame = frames.get(step % frames.size());
             boolean first = true;
             for (int i = 0; i < frame.length; i++) {
                 Player player = players.get(i);
                 if (!isPlaying(player) || player.flipped == frame[i])
                     continue;
-                if (wear.remaining(player.lamp.id(), player.lamp.limits(), clock.now()) < RESERVE)
-                    return; // the last change is kept to put the lamp back in its initial state
                 if (!clock.sleep(Math.max(waitTime(player, 0), first ? 0 : STAGGER_MS)))
                     return;
                 first = false;
@@ -108,7 +98,7 @@ public class ChristmasShow {
                 return;
             boolean cycleOver = (step + 1) % frames.size() == 0;
             long wait = tempo.stepMs() + (cycleOver ? tempo.restMs() : 0);
-            if (!clock.sleep(Math.clamp(getEndsAt() - clock.now(), 0, wait)))
+            if (!clock.sleep(Math.clamp(endsAt - clock.now(), 0, wait)))
                 return;
         }
     }
@@ -177,7 +167,7 @@ public class ChristmasShow {
     }
 
     public long getEndsAt() {
-        return startedAt + tempo.durationMs();
+        return endsAt;
     }
 
     /**

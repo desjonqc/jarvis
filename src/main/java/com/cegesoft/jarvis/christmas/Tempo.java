@@ -4,33 +4,23 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The speed of a show : the fastest one which respects the limits of every relay and makes their daily allowance last
- * until the end. The regular patterns are slowed down as a whole ; the rhythms keep their pace, only the rest after
- * each cycle gets longer.
+ * The speed of a show : the fastest one which respects the limits of every relay. The regular patterns are slowed down
+ * as a whole ; the rhythms keep their pace, only the rest after each cycle gets longer.
  *
  * @param stepMs     time between two frames
  * @param restMs     additional time after the last frame of a cycle
- * @param durationMs length of the show, shorter than asked if a lamp doesn't have enough changes left today
  */
-public record Tempo(long stepMs, long restMs, long durationMs) {
+public record Tempo(long stepMs, long restMs) {
 
     /**
      * Whatever the relays bear, nothing in the house changes faster than this (one flash per second at most) : no strobe effect.
      */
     static final long MIN_STEP_MS = 500;
-    /**
-     * A lamp changes at least this often on average : with a small allowance, a shorter show is better than a frozen one.
-     */
-    static final long MAX_LAMP_INTERVAL_MS = 60_000;
-
-    /**
-     * @param budgets the changes each lamp can still make
-     */
-    public static Tempo of(List<boolean[]> frames, boolean rhythm, List<RelayLimits> limits, int[] budgets, long durationMs) {
+    public static Tempo of(List<boolean[]> frames, boolean rhythm, List<RelayLimits> limits) {
         int length = frames.size();
         double step = MIN_STEP_MS;
         double cycle = 0;
-        for (int lamp = 0; lamp < budgets.length; lamp++) {
+        for (int lamp = 0; lamp < limits.size(); lamp++) {
             List<Integer> changes = changes(frames, lamp);
             if (changes.isEmpty())
                 continue;
@@ -38,23 +28,10 @@ public record Tempo(long stepMs, long restMs, long durationMs) {
             step = Math.max(step, (double) limit.minIntervalMs() / shortestSpan(changes, length, 1));
             if (!rhythm)
                 step = Math.max(step, (double) RelayWear.MINUTE_MS / shortestSpan(changes, length, limit.maxPerMinute()));
-            double interval = Math.max((double) RelayWear.MINUTE_MS / limit.maxPerMinute(),
-                    Math.min((double) durationMs / budgets[lamp], MAX_LAMP_INTERVAL_MS));
-            cycle = Math.max(cycle, interval * changes.size());
+            cycle = Math.max(cycle, (double) RelayWear.MINUTE_MS / limit.maxPerMinute() * changes.size());
         }
-        double rest = 0;
-        if (rhythm)
-            rest = Math.max(0, cycle - step * length);
-        else
-            step = Math.max(step, cycle / length);
-
-        double duration = durationMs;
-        for (int lamp = 0; lamp < budgets.length; lamp++) {
-            int changes = changes(frames, lamp).size();
-            if (changes > 0)
-                duration = Math.min(duration, budgets[lamp] * (step * length + rest) / changes);
-        }
-        return new Tempo((long) Math.ceil(step), (long) Math.ceil(rest), (long) duration);
+        double rest = rhythm ? Math.max(0, cycle - step * length) : 0;
+        return new Tempo((long) Math.ceil(step), (long) Math.ceil(rest));
     }
 
     /**

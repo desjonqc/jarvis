@@ -6,9 +6,7 @@ import com.cegesoft.jarvis.module.activator.ActivatorState;
 import com.cegesoft.jarvis.module.impl.PulseRelayActivator;
 import com.cegesoft.jarvis.module.interfaces.IExternalActivator;
 import com.cegesoft.jarvis.module.interfaces.IExternalModule;
-import com.cegesoft.jarvis.utils.JsonFile;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -22,15 +20,11 @@ import java.util.concurrent.TimeUnit;
 public class ChristmasManager {
 
     public static final int MIN_DURATION_MIN = 5;
-    public static final int MAX_DURATION_MIN = 60;
+    public static final int MAX_DURATION_MIN = 20;
     static final int MAX_LAMPS = 20;
-    /**
-     * Fewer changes left than this : not worth starting.
-     */
-    private static final int MIN_CHANGES = 10;
 
     private final long commandTimeoutMs;
-    private final RelayWear wear;
+    private final RelayWear wear = new RelayWear();
     private volatile ChristmasShow show;
     private CountDownLatch stopSignal;
 
@@ -45,11 +39,6 @@ public class ChristmasManager {
 
     public ChristmasManager(JarvisConfig config) {
         this.commandTimeoutMs = config.getCommandTimeoutMs();
-        this.wear = new RelayWear(new JsonFile(new File(config.getDataDir(), "Christmas/relays.json").toPath()));
-    }
-
-    public void load() {
-        wear.load();
     }
 
     public synchronized void start(Animation animation, List<String> moduleIds, int durationMinutes) throws RefusedException {
@@ -93,8 +82,6 @@ public class ChristmasManager {
         String name = module.getName() == null ? "Le module " + id : module.getName();
         if (!module.isConnected() || !module.isEnabled())
             throw new RefusedException(name + " ne répond pas ou est désactivé");
-        if (getChangesLeft(activator) < MIN_CHANGES)
-            throw new RefusedException(name + " a assez clignoté pour aujourd'hui, son relais se repose");
         return activator instanceof PulseRelayActivator relay ? new PulseLamp(relay, commandTimeoutMs) : new StaticLamp(activator, commandTimeoutMs);
     }
 
@@ -111,13 +98,6 @@ public class ChristmasManager {
      */
     public ChristmasShow getShow() {
         return show;
-    }
-
-    /**
-     * @return how many times the animations may still switch this lamp today
-     */
-    public int getChangesLeft(IExternalActivator module) {
-        return wear.remaining(module.getId(), RelayLimits.of(module.getType()), System.currentTimeMillis());
     }
 
     private static boolean confirmed(CompletableFuture<?> command, long timeoutMs) {

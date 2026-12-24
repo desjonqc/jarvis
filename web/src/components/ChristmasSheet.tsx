@@ -9,7 +9,7 @@ import { Segmented } from './ui/Segmented'
 import { Sheet } from './ui/Sheet'
 import { Toggle } from './ui/Toggle'
 
-type Minutes = '15' | '30' | '60'
+type Minutes = '5' | '10' | '20'
 
 /** Starts and stops the Christmas animations of the hub. */
 export function ChristmasSheet({ modules, onClose }: { modules: Module[]; onClose: () => void }) {
@@ -22,7 +22,7 @@ export function ChristmasSheet({ modules, onClose }: { modules: Module[]; onClos
     () => new Set(lamps.filter((m) => m.type === 'PULSE_RELAY_ACTIVATOR' && m.connected && m.enabled).map((m) => m.id)),
   )
   const [animation, setAnimation] = useState<ChristmasAnimation>('TWINKLE')
-  const [minutes, setMinutes] = useState<Minutes>('15')
+  const [minutes, setMinutes] = useState<Minutes>('10')
 
   const show = status?.show
   const chosen = lamps.filter((m) => selected.has(m.id) && m.connected && m.enabled)
@@ -68,7 +68,7 @@ export function ChristmasSheet({ modules, onClose }: { modules: Module[]; onClos
             <Row
               key={module.id}
               label={moduleName(module)}
-              value={usable ? `${status?.changesLeft[module.id] ?? '–'} restants` : 'Indisponible'}
+              value={usable ? undefined : 'Indisponible'}
             >
               <Toggle
                 label={`Animer ${moduleName(module)}`}
@@ -113,13 +113,13 @@ export function ChristmasSheet({ modules, onClose }: { modules: Module[]; onClos
           value={minutes}
           onChange={setMinutes}
           options={[
-            { value: '15', label: '15 min' },
-            { value: '30', label: '30 min' },
-            { value: '60', label: '1 h' },
+            { value: '5', label: '5 min' },
+            { value: '10', label: '10 min' },
+            { value: '20', label: '20 min' },
           ]}
         />
       </div>
-      <Group footer="Le nombre de changements par minute et par jour est limité pour ménager le télérupteur : plus l'animation est longue, plus les pauses le sont.">
+      <Group footer="Le nombre de changements par minute est limité pour ménager le télérupteur, d'où les pauses.">
         <Row
           label="Lancer"
           icon={
