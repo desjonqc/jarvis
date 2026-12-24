@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { ChristmasAnimation, Module } from '../api/types'
 import { useChristmas, useStartChristmas, useStopChristmas } from '../hooks/queries'
 import { ANIMATIONS } from '../lib/christmas'
-import { isActivator, moduleName } from '../lib/modules'
+import { groupByRoom, isActivator, moduleName } from '../lib/modules'
 import { Group, Row, RowIcon } from './ui/Group'
 import { Segmented } from './ui/Segmented'
 import { Sheet } from './ui/Sheet'
@@ -11,21 +11,25 @@ import { Toggle } from './ui/Toggle'
 
 type Minutes = '5' | '10' | '20'
 
+const isUsable = (module: Module) => module.connected && module.enabled
+
 /** Starts and stops the Christmas animations of the hub. */
 export function ChristmasSheet({ modules, onClose }: { modules: Module[]; onClose: () => void }) {
   const { data: status } = useChristmas()
   const start = useStartChristmas()
   const stop = useStopChristmas()
-  const lamps = modules.filter(isActivator)
+  // Room by room : the hub plays the patterns in this order
+  const lamps = groupByRoom(modules.filter(isActivator)).flatMap(([, list]) => list)
+  const usable = lamps.filter(isUsable)
   // Only the lights are chosen by default : a plain relay may drive something else
   const [selected, setSelected] = useState(
-    () => new Set(lamps.filter((m) => m.type === 'PULSE_RELAY_ACTIVATOR' && m.connected && m.enabled).map((m) => m.id)),
+    () => new Set(usable.filter((m) => m.type === 'PULSE_RELAY_ACTIVATOR').map((m) => m.id)),
   )
-  const [animation, setAnimation] = useState<ChristmasAnimation>('TWINKLE')
+  const [animation, setAnimation] = useState<ChristmasAnimation>('SURPRISE')
   const [minutes, setMinutes] = useState<Minutes>('10')
 
   const show = status?.show
-  const chosen = lamps.filter((m) => selected.has(m.id) && m.connected && m.enabled)
+  const chosen = usable.filter((m) => selected.has(m.id))
   const available = (Object.keys(ANIMATIONS) as ChristmasAnimation[]).filter(
     (key) => ANIMATIONS[key].minLamps <= Math.max(1, chosen.length),
   )
@@ -39,7 +43,11 @@ export function ChristmasSheet({ modules, onClose }: { modules: Module[]; onClos
           <Row label="Animation" value={ANIMATIONS[show.animation].label} />
           <Row
             label="Lampes"
-            value={show.modules.map((id) => moduleName(modules.find((m) => m.id === id), id)).join(', ')}
+            value={
+              show.modules.length > 2
+                ? `${show.modules.length} lampes`
+                : show.modules.map((id) => moduleName(modules.find((m) => m.id === id), id)).join(', ')
+            }
           />
           <Row label="Fin" value={show.restoring ? 'En cours…' : `Vers ${end}`} />
         </Group>
@@ -61,19 +69,23 @@ export function ChristmasSheet({ modules, onClose }: { modules: Module[]; onClos
 
   return (
     <Sheet open onClose={onClose} title="Noël">
-      <Group title="Lampes">
-        {lamps.map((module) => {
-          const usable = module.connected && module.enabled
-          return (
-            <Row
-              key={module.id}
-              label={moduleName(module)}
-              value={usable ? undefined : 'Indisponible'}
-            >
+      {usable.length > 1 && (
+        <Group>
+          <Row
+            label={chosen.length === usable.length ? 'Tout désélectionner' : 'Tout sélectionner'}
+            value={`${chosen.length} sur ${usable.length}`}
+            onClick={() => setSelected(new Set(chosen.length === usable.length ? [] : usable.map((m) => m.id)))}
+          />
+        </Group>
+      )}
+      {groupByRoom(lamps).map(([room, list], _index, all) => (
+        <Group key={room} title={all.length > 1 ? room : 'Lampes'}>
+          {list.map((module) => (
+            <Row key={module.id} label={moduleName(module)} value={isUsable(module) ? undefined : 'Indisponible'}>
               <Toggle
                 label={`Animer ${moduleName(module)}`}
-                checked={usable && selected.has(module.id)}
-                disabled={!usable}
+                checked={isUsable(module) && selected.has(module.id)}
+                disabled={!isUsable(module)}
                 onChange={(checked) =>
                   setSelected((previous) => {
                     const next = new Set(previous)
@@ -84,9 +96,9 @@ export function ChristmasSheet({ modules, onClose }: { modules: Module[]; onClos
                 }
               />
             </Row>
-          )
-        })}
-      </Group>
+          ))}
+        </Group>
+      ))}
       <Group
         title="Animation"
         footer={chosen.length < 2 ? "D'autres animations apparaissent à partir de deux lampes." : undefined}

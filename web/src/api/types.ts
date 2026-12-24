@@ -95,7 +95,7 @@ export interface AlertList {
 
 // ---------------------------------------------------------------- christmas
 
-export type ChristmasAnimation = 'TWINKLE' | 'WINK' | 'BELLS' | 'GARLAND' | 'WAVE' | 'STARS' | 'TREE'
+export type ChristmasAnimation = 'SURPRISE' | 'TWINKLE' | 'WINK' | 'BELLS' | 'GARLAND' | 'WAVE' | 'STARS' | 'TREE'
 
 export interface ChristmasShow {
   animation: ChristmasAnimation

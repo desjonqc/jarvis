@@ -1,6 +1,8 @@
 package com.cegesoft.jarvis.christmas;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 
@@ -18,6 +20,16 @@ public class ChristmasShow {
      */
     static final long STAGGER_MS = 400;
     private static final int MAX_FAILURES = 3;
+    /**
+     * How much longer the times of the patterns can get at random : a flash lasts from 0.5 to 2.5 s.
+     */
+    private static final double RHYTHM_STEP_VARIATION = 4;
+    private static final double VARIATION = 0.5;
+    /**
+     * Without pattern : a quick change now and then, a longer wait otherwise.
+     */
+    private static final double QUICK_CHANCE = 0.45;
+    private static final long QUICK_MAX_MS = 3_000;
 
     /**
      * The time, replaced in the tests.
@@ -52,6 +64,7 @@ public class ChristmasShow {
     private final List<Player> players;
     private final RelayWear wear;
     private final Clock clock;
+    private final Random random;
     private final List<boolean[]> frames;
     private final Tempo tempo;
     private final long startedAt;
@@ -63,6 +76,7 @@ public class ChristmasShow {
         this.players = lamps.stream().map(Player::new).toList();
         this.wear = wear;
         this.clock = clock;
+        this.random = random;
         this.startedAt = clock.now();
         this.endsAt = startedAt + durationMs;
         this.frames = animation.frames(lamps.size(), random);
@@ -75,7 +89,10 @@ public class ChristmasShow {
      * @throws InterruptedException if the hub is stopping : the lamps stay as they are
      */
     public void run() throws InterruptedException {
-        this.play();
+        if (frames.isEmpty())
+            this.playAtRandom();
+        else
+            this.play();
         this.restoring = true;
         this.restore();
     }
@@ -97,10 +114,45 @@ public class ChristmasShow {
             if (players.stream().noneMatch(player -> player.playing))
                 return;
             boolean cycleOver = (step + 1) % frames.size() == 0;
-            long wait = tempo.stepMs() + (cycleOver ? tempo.restMs() : 0);
+            long wait = longer(tempo.stepMs(), animation.isRhythm() ? RHYTHM_STEP_VARIATION : VARIATION)
+                    + (cycleOver ? longer(tempo.restMs(), VARIATION) : 0);
             if (!clock.sleep(Math.clamp(endsAt - clock.now(), 0, wait)))
                 return;
         }
+    }
+
+    /**
+     * Each lamp is flipped once per round, in an order drawn again at each round, after a random time.
+     */
+    private void playAtRandom() throws InterruptedException {
+        // The average time between two changes when every relay is used at its limit
+        double average = (double) RelayWear.MINUTE_MS / players.stream().mapToInt(player -> player.lamp.limits().maxPerMinute()).sum();
+        long longest = Math.max(2 * QUICK_MAX_MS, (long) (3.3 * average));
+        List<Player> round = new ArrayList<>();
+        boolean first = true; // the show starts right away
+        while (clock.now() < endsAt) {
+            round.removeIf(player -> !isPlaying(player));
+            if (round.isEmpty()) {
+                players.stream().filter(this::isPlaying).forEach(round::add);
+                if (round.isEmpty())
+                    return;
+                Collections.shuffle(round, random);
+            }
+            Player next = round.stream().min(Comparator.comparingLong(player -> waitTime(player, 0))).orElseThrow();
+            long gap = first || random.nextDouble() < QUICK_CHANCE
+                    ? random.nextLong(Tempo.MIN_STEP_MS, QUICK_MAX_MS)
+                    : random.nextLong(QUICK_MAX_MS, longest);
+            if (!clock.sleep(Math.clamp(endsAt - clock.now(), 0, Math.max(gap, waitTime(next, 0)))))
+                return;
+            if (clock.now() < endsAt && isPlaying(next))
+                this.change(next, !next.flipped);
+            round.remove(next);
+            first = false;
+        }
+    }
+
+    private long longer(long ms, double variation) {
+        return (long) (ms * (1 + random.nextDouble() * variation));
     }
 
     private void restore() throws InterruptedException {

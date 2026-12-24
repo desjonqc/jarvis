@@ -157,11 +157,24 @@ class ChristmasShowTest {
         for (int i = 1; i < changes.size(); i++) {
             long gap = changes.get(i) - changes.get(i - 1);
             if (i % 4 == 0)
-                assertTrue(gap > 50_000 && gap < 60_000, "rest of " + gap + " ms");
+                assertTrue(gap > 50_000 && gap < 90_000, "rest of " + gap + " ms");
             else
-                assertTrue(gap >= 500 && gap < 600, "flash of " + gap + " ms");
+                assertTrue(gap >= 500 && gap <= 2_500, "flash of " + gap + " ms");
         }
-        assertTrue(changes.size() >= 50, changes.size() + " changes");
+        assertTrue(changes.size() >= 30, changes.size() + " changes");
+    }
+
+    @Test
+    void surpriseIsUnpredictable() throws Exception {
+        List<FakeLamp> lamps = List.of(new FakeLamp("2", RelayLimits.PULSE_RELAY, false));
+        show(Animation.SURPRISE, lamps, 20 * MINUTE).run();
+        List<Long> changes = lamps.getFirst().changes;
+        List<Long> gaps = new ArrayList<>();
+        for (int i = 1; i < changes.size(); i++)
+            gaps.add(changes.get(i) - changes.get(i - 1));
+        assertTrue(gaps.stream().anyMatch(gap -> gap < 3_000), "some quick changes");
+        assertTrue(gaps.stream().anyMatch(gap -> gap > 20_000), "some long ones");
+        assertTrue(changes.size() > 40, changes.size() + " changes");
     }
 
     @Test

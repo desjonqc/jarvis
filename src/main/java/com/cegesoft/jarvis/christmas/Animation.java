@@ -14,7 +14,17 @@ import java.util.stream.IntStream;
 public enum Animation {
 
     /**
-     * Two short flashes, then a rest.
+     * No pattern : the lamps are flipped at random times (see {@link ChristmasShow}).
+     */
+    SURPRISE(1, false) {
+        @Override
+        public List<boolean[]> frames(int lamps, Random random) {
+            return List.of();
+        }
+    },
+
+    /**
+     * Two flashes, then a rest.
      */
     TWINKLE(1, true) {
         @Override
@@ -24,7 +34,7 @@ public enum Animation {
     },
 
     /**
-     * A single short flash from time to time.
+     * A single flash from time to time.
      */
     WINK(1, true) {
         @Override
@@ -124,7 +134,7 @@ public enum Animation {
     }
 
     /**
-     * @return the frames of one cycle (the last one is followed by the first one)
+     * @return the frames of one cycle (the last one is followed by the first one), empty if there is no pattern
      */
     public abstract List<boolean[]> frames(int lamps, Random random);
 
