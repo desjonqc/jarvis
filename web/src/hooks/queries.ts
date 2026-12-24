@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../api/client'
 import * as jarvis from '../api/jarvis'
-import type { ActivatorState, Module, Schedule } from '../api/types'
+import type { ActivatorState, ChristmasAnimation, Module, Schedule } from '../api/types'
 import { useToast } from '../components/ui/Toast'
 import { errorMessage } from '../lib/format'
 
@@ -11,6 +11,7 @@ export const keys = {
   alerts: ['alerts'] as const,
   sessions: ['sessions'] as const,
   health: ['health'] as const,
+  christmas: ['christmas'] as const,
 }
 
 export function useModules() {
@@ -174,5 +175,31 @@ export function useChangePassword() {
   return useMutation({
     mutationFn: ({ current, next }: { current: string; next: string }) => jarvis.auth.changePassword(current, next),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.sessions }),
+  })
+}
+
+export function useChristmas() {
+  return useQuery({ queryKey: keys.christmas, queryFn: jarvis.christmas.status, refetchInterval: 5_000 })
+}
+
+export function useStartChristmas() {
+  const client = useQueryClient()
+  const toast = useToast()
+  return useMutation({
+    mutationFn: ({ animation, moduleIds, minutes }: { animation: ChristmasAnimation; moduleIds: string[]; minutes: number }) =>
+      jarvis.christmas.start(animation, moduleIds, minutes),
+    onSuccess: (status) => client.setQueryData(keys.christmas, status),
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+}
+
+export function useStopChristmas() {
+  const client = useQueryClient()
+  const toast = useToast()
+  return useMutation({
+    mutationFn: jarvis.christmas.stop,
+    // the show ends just after the answer
+    onSuccess: () => setTimeout(() => client.invalidateQueries({ queryKey: keys.christmas }), 1_000),
+    onError: (error) => toast.error(errorMessage(error)),
   })
 }

@@ -1,14 +1,16 @@
-import { BatteryLow, LoaderCircle, Plus, RadioTower, Search, TriangleAlert, WifiOff } from 'lucide-react'
+import { BatteryLow, LoaderCircle, Plus, RadioTower, Search, TreePine, TriangleAlert, WifiOff } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { ChristmasSheet } from '../components/ChristmasSheet'
 import { CircleButton, PageHeader } from '../components/Layout'
 import { ModuleSheet } from '../components/ModuleSheet'
 import { ModuleTile } from '../components/ModuleTile'
 import { Group, Row, RowIcon } from '../components/ui/Group'
 import { Sheet } from '../components/ui/Sheet'
-import { useAlerts, useDiscover, useHealth, useModules } from '../hooks/queries'
+import { useAlerts, useChristmas, useDiscover, useHealth, useModules } from '../hooks/queries'
+import { ANIMATIONS, isChristmasTime } from '../lib/christmas'
 import { errorMessage } from '../lib/format'
-import { groupByRoom, isBatteryLow } from '../lib/modules'
+import { groupByRoom, isActivator, isBatteryLow } from '../lib/modules'
 
 export function HomePage() {
   const { data: modules, isPending, error } = useModules()
@@ -16,6 +18,8 @@ export function HomePage() {
   const { data: health } = useHealth()
   const [openId, setOpenId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
+  const { data: christmas } = useChristmas()
+  const [celebrating, setCelebrating] = useState(false)
 
   const offline = modules?.filter((m) => !m.connected).length ?? 0
   const lowBattery = modules?.filter((m) => m.connected && isBatteryLow(m)).length ?? 0
@@ -40,6 +44,14 @@ export function HomePage() {
 
       {/* Status summary, like the Home app's category buttons */}
       <div className="-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        {(christmas?.show || (christmas && isChristmasTime() && modules?.some(isActivator))) && (
+          <StatusChip
+            onClick={() => setCelebrating(true)}
+            icon={<TreePine className="size-4 text-green-700" />}
+            label="Noël"
+            value={christmas.show ? ANIMATIONS[christmas.show.animation].label : 'Animer les lampes'}
+          />
+        )}
         {health && !health.radio && (
           <StatusChip to="/alertes" icon={<RadioTower className="size-4 text-ios-red" />} label="Radio" value="Arrêtée" />
         )}
@@ -99,12 +111,25 @@ export function HomePage() {
         ))}
 
       <ModuleSheet moduleId={openId} onClose={() => setOpenId(null)} />
+      {celebrating && <ChristmasSheet modules={modules ?? []} onClose={() => setCelebrating(false)} />}
       <AddModuleSheet open={adding} onClose={() => setAdding(false)} />
     </>
   )
 }
 
-function StatusChip({ icon, label, value, to }: { icon: ReactNode; label: string; value: string; to?: string }) {
+function StatusChip({
+  icon,
+  label,
+  value,
+  to,
+  onClick,
+}: {
+  icon: ReactNode
+  label: string
+  value: string
+  to?: string
+  onClick?: () => void
+}) {
   const content = (
     <>
       <span className="grid size-7 place-items-center rounded-full bg-white/90">{icon}</span>
@@ -115,6 +140,12 @@ function StatusChip({ icon, label, value, to }: { icon: ReactNode; label: string
     </>
   )
   const className = 'glass flex shrink-0 items-center gap-2 rounded-full py-1.5 pr-4 pl-1.5 transition'
+  if (onClick)
+    return (
+      <button type="button" onClick={onClick} className={`${className} hover:bg-white/25`}>
+        {content}
+      </button>
+    )
   return to ? (
     <Link to={to} className={`${className} hover:bg-white/25`}>
       {content}

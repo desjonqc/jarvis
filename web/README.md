@@ -40,6 +40,9 @@ Pour viser un autre hub : `JARVIS_HUB=http://jarvis.local:8000 npm run dev`.
 - Les automatisations sont les plannings du hub (`/schedules`). L'appli y ajoute `id`, `name` et `enabled`, que le
   hub conserve tels quels (`enabled: false` met une automatisation en pause).
 
+- **Noël** : du 1er décembre au 6 janvier, un bouton de la page Maison lance les animations du hub (`/christmas`). Le hub
+  limite les changements de chaque relais (`RelayLimits`) et compte les impulsions du télérupteur, sans lire l'état de la lampe.
+
 ## Arborescence
 
 ```

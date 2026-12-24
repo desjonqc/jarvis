@@ -295,4 +295,30 @@ class JarvisIntegrationTest {
         assertTrue(Jarvis.getAlertManager().getAlerts().stream()
                 .filter(a -> a.id() == (Long) alert.get("id")).noneMatch(com.cegesoft.jarvis.alert.Alert::isActive));
     }
+
+    @Test
+    void christmasShowStartsAndPutsTheLampBack() throws Exception {
+        waitUntil(() -> Jarvis.getModuleManager().getModule("2") != null && Jarvis.getModuleManager().getModule("3") != null);
+        assertEquals(400, post("/christmas/start", "{\"animation\":\"STROBE\",\"modules\":[\"2\"],\"minutes\":15}"));
+        assertEquals(400, post("/christmas/start", "{\"animation\":\"TWINKLE\",\"modules\":[\"2\"],\"minutes\":600}"));
+        assertEquals(409, post("/christmas/start", "{\"animation\":\"TWINKLE\",\"modules\":[\"3\"],\"minutes\":15}"), "a button isn't a lamp");
+
+        assertEquals(409, post("/christmas/start", "{\"animation\":\"WAVE\",\"modules\":[\"2\"],\"minutes\":15}"), "one lamp can't make a wave");
+
+        SimulatedActivator relay = (SimulatedActivator) network().node(2);
+        int state = relay.getState();
+        int before = relay.getPulses();
+        assertEquals(200, post("/christmas/start", "{\"animation\":\"TWINKLE\",\"modules\":[\"2\"],\"minutes\":15}"));
+        waitUntil(() -> relay.getPulses() > before);
+        assertEquals(before + 1, relay.getPulses());
+        JSONObject show = (JSONObject) ((JSONObject) get("/christmas/status")).get("show");
+        assertEquals("TWINKLE", show.get("animation"));
+        assertEquals(409, post("/christmas/start", "{\"animation\":\"TWINKLE\",\"modules\":[\"2\"],\"minutes\":15}"));
+
+        assertEquals(200, post("/christmas/stop", ""));
+        waitUntil(() -> Jarvis.getChristmasManager().getShow() == null);
+        assertNull(((JSONObject) get("/christmas/status")).get("show"));
+        assertEquals(0, (relay.getPulses() - before) % 2);
+        assertEquals(state, relay.getState());
+    }
 }

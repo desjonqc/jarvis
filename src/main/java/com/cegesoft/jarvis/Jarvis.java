@@ -2,6 +2,7 @@ package com.cegesoft.jarvis;
 
 import com.cegesoft.jarvis.alert.AlertManager;
 import com.cegesoft.jarvis.auth.AuthManager;
+import com.cegesoft.jarvis.christmas.ChristmasManager;
 import com.cegesoft.jarvis.events.EventManager;
 import com.cegesoft.jarvis.logging.JLogger;
 import com.cegesoft.jarvis.module.ModuleManager;
@@ -21,6 +22,7 @@ public class Jarvis {
     private final ModuleManager moduleManager;
     private final AlertManager alertManager;
     private final AuthManager authManager;
+    private final ChristmasManager christmasManager;
     private boolean stopped;
 
     private Jarvis(JarvisConfig config) {
@@ -32,6 +34,7 @@ public class Jarvis {
         this.moduleManager = new ModuleManager(config);
         this.alertManager = new AlertManager(config.getDataDir(), task -> taskManager.execute(task, "ALERTS-SAVE"));
         this.authManager = new AuthManager(config);
+        this.christmasManager = new ChristmasManager(config);
     }
 
     private void start() {
@@ -93,6 +96,10 @@ public class Jarvis {
 
     public static AuthManager getAuthManager() {
         return jarvis.authManager;
+    }
+
+    public static ChristmasManager getChristmasManager() {
+        return jarvis.christmasManager;
     }
 
     public static boolean isWindows() {
