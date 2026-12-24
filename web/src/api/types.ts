@@ -93,6 +93,26 @@ export interface AlertList {
   unread: number
 }
 
+// ---------------------------------------------------------------- christmas
+
+export type ChristmasAnimation = 'TWINKLE' | 'WINK' | 'BELLS' | 'GARLAND' | 'WAVE' | 'STARS' | 'TREE'
+
+export interface ChristmasShow {
+  animation: ChristmasAnimation
+  modules: string[]
+  startedAt: number
+  endsAt: number
+  stepMs: number
+  /** the animation is over, the lamps go back to their initial state */
+  restoring: boolean
+}
+
+export interface ChristmasStatus {
+  show: ChristmasShow | null
+  /** per activator : how many times the animations may still switch it today */
+  changesLeft: Record<string, number>
+}
+
 // ---------------------------------------------------------------- auth / hub
 
 export interface Me {

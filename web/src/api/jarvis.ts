@@ -1,5 +1,5 @@
 import { api, ApiError, query } from './client'
-import type { ActivatorState, AlertList, Health, Me, Module, Schedule, SessionInfo } from './types'
+import type { ActivatorState, AlertList, ChristmasAnimation, ChristmasStatus, Health, Me, Module, Schedule, SessionInfo } from './types'
 
 /**
  * The module commands answer {} when the module confirmed, and the module's last known state when it didn't answer
@@ -50,6 +50,13 @@ export const alerts = {
   list: () => api<AlertList>('/alerts/list'),
   read: (id?: number) => api<object>('/alerts/read' + (id === undefined ? '' : query({ id })), { method: 'POST' }),
   clear: () => api<object>('/alerts/clear', { method: 'POST' }),
+}
+
+export const christmas = {
+  status: () => api<ChristmasStatus>('/christmas/status'),
+  start: (animation: ChristmasAnimation, moduleIds: string[], minutes: number) =>
+    api<ChristmasStatus>('/christmas/start', { method: 'POST', body: { animation, modules: moduleIds, minutes } }),
+  stop: () => api<ChristmasStatus>('/christmas/stop', { method: 'POST' }),
 }
 
 export const hub = {

@@ -8,6 +8,9 @@ import com.cegesoft.jarvis.webapi.contexts.alerts.AlertClearRequest;
 import com.cegesoft.jarvis.webapi.contexts.alerts.AlertListRequest;
 import com.cegesoft.jarvis.webapi.contexts.alerts.AlertReadRequest;
 import com.cegesoft.jarvis.webapi.contexts.auth.*;
+import com.cegesoft.jarvis.webapi.contexts.christmas.ChristmasStartRequest;
+import com.cegesoft.jarvis.webapi.contexts.christmas.ChristmasStatusRequest;
+import com.cegesoft.jarvis.webapi.contexts.christmas.ChristmasStopRequest;
 import com.cegesoft.jarvis.webapi.contexts.module.*;
 import com.cegesoft.jarvis.webapi.contexts.schedules.ScheduleEditRequest;
 import com.cegesoft.jarvis.webapi.contexts.schedules.ScheduleGetRequest;
@@ -78,6 +81,10 @@ public class WebAPIService extends Service {
 
         contexts.add(new ScheduleEditRequest());
         contexts.add(new ScheduleGetRequest());
+
+        contexts.add(new ChristmasStatusRequest());
+        contexts.add(new ChristmasStartRequest());
+        contexts.add(new ChristmasStopRequest());
     }
 
     public APIContext getContextByPath(String path) {
